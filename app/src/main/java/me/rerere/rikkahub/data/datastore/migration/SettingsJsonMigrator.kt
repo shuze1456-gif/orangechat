@@ -61,6 +61,42 @@ object SettingsJsonMigrator {
                 root["assistants"] = JsonInstant.parseToJsonElement(migrated)
             }
 
+            // V2.1: 丢弃当前版本无法识别的旧版本地工具选项。
+            // 例如旧备份中的 "screen_time" 已被移除；保留它会导致整个设置恢复失败。
+            val supportedLocalToolTypes = setOf(
+                "javascript_engine",
+                "time_info",
+                "clipboard",
+                "tts",
+                "request_voice_call",
+                "ask_user",
+                "sms",
+                "calendar",
+                "web_fetch",
+                "list_zip_contents",
+                "check_token_usage",
+                "allow_skip_reply",
+                "workflows",
+                "screen_automation",
+                "ssh",
+            )
+            root["assistants"]?.let { element ->
+                val assistants = element as? JsonArray ?: return@let
+                root["assistants"] = JsonArray(assistants.map { assistant ->
+                    val obj = assistant as? JsonObject ?: return@map assistant
+                    val localTools = obj["localTools"] as? JsonArray ?: return@map assistant
+                    JsonObject(obj.toMutableMap().apply {
+                        put("localTools", JsonArray(localTools.filter { tool ->
+                            val type = (tool as? JsonObject)
+                                ?.get("type")
+                                ?.jsonPrimitive
+                                ?.content
+                            type in supportedLocalToolTypes
+                        }))
+                    })
+                })
+            }
+
             // V3: 将 assistants 中内嵌的 quickMessages 提取为全局 quickMessages
             root["assistants"]?.let { element ->
                 val (migratedAssistants, extractedQuickMessages) =
