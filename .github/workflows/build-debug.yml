@@ -2,6 +2,11 @@ name: Build Liquid Glass Debug APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - liquid-glass-ui
+    paths:
+      - '.github/workflows/build-debug.yml'
 
 permissions:
   contents: read
