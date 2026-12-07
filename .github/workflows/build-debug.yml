@@ -7,6 +7,7 @@ on:
       - liquid-glass-ui
     paths:
       - '.github/workflows/build-debug.yml'
+      - 'app/src/main/java/me/rerere/rikkahub/data/datastore/migration/**'
 
 permissions:
   contents: read
