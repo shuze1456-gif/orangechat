@@ -9,7 +9,9 @@ package me.rerere.rikkahub.data.datastore.migration
 import android.util.Log
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.rikkahub.utils.JsonInstant
 
 private const val TAG = "SettingsJsonMigrator"
@@ -30,6 +32,22 @@ object SettingsJsonMigrator {
     fun migrate(settingsJson: String): String {
         return runCatching {
             val root = JsonInstant.parseToJsonElement(settingsJson).jsonObject.toMutableMap()
+
+            // V0: 兼容旧版 RikkaHub/OpenAI 提供商类型名。
+            // 旧备份使用 "chatgpt"，当前版本对应的类型名为 "openai"。
+            root["providers"]?.let { element ->
+                val providers = element as? JsonArray ?: return@let
+                root["providers"] = JsonArray(providers.map { provider ->
+                    val obj = provider as? JsonObject ?: return@map provider
+                    if (obj["type"]?.jsonPrimitive?.content == "chatgpt") {
+                        JsonObject(obj.toMutableMap().apply {
+                            put("type", JsonPrimitive("openai"))
+                        })
+                    } else {
+                        provider
+                    }
+                })
+            }
 
             // V1: 修复 mcpServers 中全限定类名的 type 字段
             root["mcpServers"]?.let { element ->
